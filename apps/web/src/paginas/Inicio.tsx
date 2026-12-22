@@ -47,7 +47,7 @@ function TarjetaDestacada({ o, moneda }: { o: OfertaDestacada; moneda: Moneda })
         </h3>
         <p className="destacada__meta">
           {fechaCorta(o.ida)}
-          {o.regreso ? ` – ${fechaCorta(o.regreso)}` : ''} · {o.escalas === 0 ? 'directo' : `${o.escalas} escala`} · ida y vuelta
+          {o.regreso ? ` – ${fechaCorta(o.regreso)}` : ''} · {o.escalas === 0 ? 'directo' : `${o.escalas} ${o.escalas === 1 ? 'escala' : 'escalas'}`} · ida y vuelta
         </p>
         <p className="destacada__precio" style={{ margin: 0 }}>
           {formatearPrecio(o.precio, moneda)} <span className="ayuda">por persona</span>

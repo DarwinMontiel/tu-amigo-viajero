@@ -53,14 +53,15 @@ class CacheKV implements Cache {
   async leer<T>(clave: string): Promise<T | undefined> {
     const enMemoria = await this.memoria.leer<T>(clave);
     if (enMemoria !== undefined) return enMemoria;
-    const valor = await this.kv.get<T>(clave, 'json');
+    // KV es una mejora, no un requisito: si falla o agota su cuota diaria, la búsqueda sigue.
+    const valor = await this.kv.get<T>(clave, 'json').catch(() => null);
     return valor ?? undefined;
   }
 
   async guardar(clave: string, valor: unknown, segundos: number): Promise<void> {
     await this.memoria.guardar(clave, valor, segundos);
     // KV exige un TTL mínimo de 60 s.
-    await this.kv.put(clave, JSON.stringify(valor), { expirationTtl: Math.max(60, segundos) });
+    await this.kv.put(clave, JSON.stringify(valor), { expirationTtl: Math.max(60, segundos) }).catch(() => undefined);
   }
 }
 

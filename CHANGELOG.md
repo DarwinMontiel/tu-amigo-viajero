@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Sin publicar]
+
+### Corregido
+
+- En los paquetes, «Ver hotel» siempre abría el buscador general de Google en vez del hotel en la
+  agencia elegida: la firma del enlace incluía el origen del vuelo y nunca coincidía.
+- Si Cloudflare KV fallaba o agotaba su cuota diaria, se perdía una búsqueda ya pagada y la plataforma
+  aparecía con error.
+- La revisión de precios inventados por la IA no cubría montos de tres cifras, que son los normales en
+  dólares y euros.
+- Una dirección con la fecha dañada (`?ida=abc`) tumbaba la página. Un enlace con fecha pasada ahora
+  explica qué pasa.
+- Al enviar el formulario con errores, el foco no iba al primer campo por corregir.
+- Al cambiar de moneda se conservaba el número del presupuesto anterior (3.000.000 de pesos pasaban a
+  ser 3.000.000 de dólares).
+- El asistente buscaba desde Bogotá, sin decirlo, cuando la ciudad de salida quedaba vacía.
+- Dependencias de desarrollo con vulnerabilidades (`cross-spawn`, `minimatch`, `ws` por `wrangler`).
+
+### Agregado
+
+- Guías de contribución y de seguridad.
+
 ## [3.2.0] - 2026-11-23
 
 ### Agregado

@@ -201,9 +201,17 @@ function montosPermitidos(r: RespuestaBusqueda, ctx: ContextoRecomendacion): Set
   return permitidos;
 }
 
-/** "$ 1.290.000" o "1.290.000" → 1290000. Montos con al menos 4 dígitos. */
+const NUMERO = String.raw`\d{1,3}(?:\.\d{3})+|\d+`;
+const CON_MONEDA = new RegExp(String.raw`(?:\$|€|\b(?:USD|EUR|COP))\s*(${NUMERO})|(${NUMERO})\s*(?:€|(?:USD|EUR|COP|d[oó]lares|euros|pesos)\b)`, 'gi');
+
+/**
+ * "$ 1.290.000" o "1.290.000" → 1290000. Sin moneda al lado solo cuentan los de 4 dígitos o más
+ * («2 horas» no es un precio); con moneda, todos: en dólares y euros un vuelo cuesta tres cifras.
+ */
 function montosCitados(texto: string): number[] {
-  return [...texto.matchAll(/\d{1,3}(?:\.\d{3})+|\d{4,}/g)].map((m) => Number(m[0].replace(/\./g, '')));
+  const sueltos = [...texto.matchAll(/\d{1,3}(?:\.\d{3})+|\d{4,}/g)].map((m) => m[0]);
+  const conMoneda = [...texto.matchAll(CON_MONEDA)].map((m) => m[1] ?? m[2] ?? '');
+  return [...sueltos, ...conMoneda].map((n) => Number(n.replace(/\./g, '')));
 }
 
 /** Rechaza recomendaciones que citen precios que no están en los datos (tolerancia del 1 %). */
