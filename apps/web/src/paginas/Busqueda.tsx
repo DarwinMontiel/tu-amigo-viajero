@@ -2,6 +2,7 @@ import {
   AVISO_DEMO,
   RUTAS_DEMO,
   consultaAParametros,
+  contar,
   fechaCorta,
   hoyISO,
   nombreCiudad,
@@ -165,7 +166,7 @@ export function Busqueda({ modulo }: { modulo: Modulo }) {
           {respuesta && consulta ? (
             <>
               <p className="solo-lectores">
-                {respuesta.grupos.filter((g) => g.estado === 'ok').length} plataformas con precios para {resumenBusqueda}.
+                {contar(respuesta.grupos.filter((g) => g.estado === 'ok').length, 'plataforma', 'plataformas')} con precios para {resumenBusqueda}.
               </p>
               <ResumenResultados respuesta={respuesta} consulta={consulta} />
               <TasaDelDia moneda={respuesta.moneda} />

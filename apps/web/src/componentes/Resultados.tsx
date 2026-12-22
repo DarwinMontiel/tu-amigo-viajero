@@ -1,4 +1,5 @@
 import {
+  contar,
   formatearPrecio,
   infoPlataforma,
   noches,
@@ -172,7 +173,7 @@ export function TarjetaPlataforma({ grupo, consulta, moneda, ganadora }: { grupo
       </div>
       {grupo.fuente ? <p className="plataforma__fuente">{grupo.fuente}</p> : null}
       {grupo.estado === 'ok' ? (
-        <ol className="ofertas" aria-label={`${grupo.ofertas.length} precios más baratos en ${grupo.plataforma.nombre}, de menor a mayor`}>
+        <ol className="ofertas" aria-label={`${contar(grupo.ofertas.length, 'precio más barato', 'precios más baratos')} en ${grupo.plataforma.nombre}, de menor a mayor`}>
           {grupo.ofertas.map((o, i) => (
             <FilaOferta key={o.id} oferta={o} puesto={i + 1} grupo={grupo} consulta={consulta} moneda={moneda} />
           ))}
