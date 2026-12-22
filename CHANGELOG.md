@@ -18,6 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Al cambiar de moneda se conservaba el número del presupuesto anterior (3.000.000 de pesos pasaban a
   ser 3.000.000 de dólares).
 - El asistente buscaba desde Bogotá, sin decirlo, cuando la ciudad de salida quedaba vacía.
+- Los lectores de pantalla anunciaban «1 plataformas» y «1 precios más baratos».
 - Dependencias de desarrollo con vulnerabilidades (`cross-spawn`, `minimatch`, `ws` por `wrangler`).
 
 ### Agregado

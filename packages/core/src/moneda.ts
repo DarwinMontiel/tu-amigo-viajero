@@ -32,3 +32,8 @@ export const TASAS_DEMO: Record<Moneda, number> = { COP: 1, USD: 1 / 3950, EUR: 
 export function convertirDesdeCOP(valor: number, moneda: Moneda): number {
   return Math.round(valor * TASAS_DEMO[moneda]);
 }
+
+/** «1 plataforma», «2 plataformas»: el número con el sustantivo que le corresponde. */
+export function contar(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`;
+}
