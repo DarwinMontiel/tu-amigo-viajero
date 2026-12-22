@@ -311,3 +311,44 @@ describe('en vivo solo con SerpApi (sin Travelpayouts)', () => {
     expect(r.nacionales).toEqual([]);
   });
 });
+
+describe('revisión completa de diciembre de 2026', () => {
+  it('los enlaces exactos de hotel también funcionan dentro de un paquete', async () => {
+    const llamar = vi.fn(async (p: Record<string, string>) => {
+      if (p.property_token) return { prices: [{ source: 'Expedia', link: 'https://www.expedia.com/hotel-exacto' }] };
+      if (p.engine === 'google_flights') return muestras.googleFlights;
+      if (p.engine === 'google_hotels') return muestras.googleHotels;
+      return muestras.airbnb;
+    });
+    const app = crearApp({ llamarSerpApi: llamar as unknown as LlamarSerpApi });
+    const env: Entorno = { SERPAPI_KEY: 'k', SERPAPI_LIMITE_DIARIO: '90' };
+    const busqueda = BUSQUEDA.replace('2026-12-15', '2026-12-18');
+    const r = (await (await pedir(app, `/api/paquetes?${busqueda}`, env)).json()) as RespuestaBusqueda;
+    const enlace = r.grupos.find((g) => g.plataforma.id === 'paquete-expedia')?.ofertas[0]?.piezas?.hotel.enlace.url ?? '';
+    const url = new URL(enlace);
+    const ir = await pedir(app, `${url.pathname}${url.search}`, env);
+    expect(ir.headers.get('location')).toBe('https://www.expedia.com/hotel-exacto');
+  });
+
+  it('si KV falla (por ejemplo, por su límite diario) la búsqueda ya pagada no se pierde', async () => {
+    const kv = { get: vi.fn(async () => { throw new Error('KV caído'); }), put: vi.fn(async () => { throw new Error('límite diario'); }) };
+    const app = crearApp({ llamarSerpApi: (async () => muestras.googleFlights) as unknown as LlamarSerpApi });
+    const env: Entorno = { SERPAPI_KEY: 'k', SERPAPI_LIMITE_DIARIO: '90', CACHE: kv as unknown as KVNamespace };
+    const r = (await (await pedir(app, `/api/vuelos?${BUSQUEDA.replace('2026-12-15', '2026-12-19')}`, env)).json()) as RespuestaBusqueda;
+    expect(r.grupos.find((g) => g.plataforma.id === 'google-flights')?.estado).toBe('ok');
+  });
+
+  it('en dólares y euros también se detectan precios inventados, aunque sean de tres cifras', () => {
+    const v = validarConsulta('vuelos', { origen: 'BOG', destino: 'CTG', ida: '2026-12-10', regreso: '2026-12-15', adultos: '1', moneda: 'USD' }, '2026-11-23');
+    if (!v.ok) throw new Error('consulta inválida');
+    const r = buscarDemo(v.consulta);
+    const real = r.grupos[0]!.ofertas[0]!.precio;
+    const fiel = (titular: string) => recomendacionFiel({ titular, puntos: ['Sale a las 10:30, 2 horas de vuelo.'] }, r, { adultos: 1, noches: 5 });
+    expect(real).toBeLessThan(1000);
+    expect(fiel(`Vuela por US$ ${real}`)).toBe(true);
+    expect(fiel(`Vuela por ${real} dólares`)).toBe(true);
+    expect(fiel(`Vuela por US$ ${real * 3}`)).toBe(false);
+    expect(fiel(`Vuela por ${real * 3} USD`)).toBe(false);
+    expect(fiel(`Vuela por ${real * 3} euros`)).toBe(false);
+  });
+});

@@ -5,6 +5,7 @@ import {
   fechaCorta,
   hoyISO,
   nombreCiudad,
+  parsearISO,
   sumarDias,
   validarConsulta,
   type Consulta,
@@ -49,7 +50,7 @@ function PestanasModulo({ actual, parametros }: { actual: Modulo; parametros: UR
         const p = new URLSearchParams(conservar);
         if (m === 'paquetes' || m === 'hoteles') {
           const ida = p.get('ida');
-          if (ida && !p.get('regreso')) p.set('regreso', sumarDias(ida, 5));
+          if (ida && parsearISO(ida) && !p.get('regreso')) p.set('regreso', sumarDias(ida, 5));
         }
         return (
           <Link key={m} to={`/${m}${p.toString() ? `?${p}` : ''}`} aria-current={m === actual ? 'page' : undefined}>

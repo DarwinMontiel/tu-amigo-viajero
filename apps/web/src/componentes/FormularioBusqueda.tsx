@@ -3,13 +3,14 @@ import {
   MONEDAS,
   consultaAParametros,
   hoyISO,
+  parsearISO,
   sumarDias,
   validarConsulta,
   type Errores,
   type Modulo,
   type Moneda,
 } from '@tav/core';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CampoLugar, lugarDesdeIata, type LugarElegido } from './CampoLugar.tsx';
 import { IconoBuscar, IconoIntercambiar } from './iconos.tsx';
 
@@ -29,7 +30,9 @@ const TEXTOS: Record<Modulo, { ida: string; regreso: string; boton: string }> = 
 export function FormularioBusqueda({ modulo, parametros, alBuscar, ocupado = false }: Props) {
   const id = useId();
   const hoy = hoyISO();
-  const idaInicial = parametros.get('ida') ?? sumarDias(hoy, 21);
+  // Una fecha rota en la dirección (?ida=abc) no debe tumbar la página.
+  const idaPedida = parametros.get('ida') ?? '';
+  const idaInicial = parsearISO(idaPedida) ? idaPedida : sumarDias(hoy, 21);
   const [origen, setOrigen] = useState<LugarElegido | null>(lugarDesdeIata(parametros.get('origen') ?? 'BOG'));
   const [destino, setDestino] = useState<LugarElegido | null>(() => {
     const l = lugarDesdeIata(parametros.get('destino') ?? '');
@@ -39,9 +42,22 @@ export function FormularioBusqueda({ modulo, parametros, alBuscar, ocupado = fal
   const [ida, setIda] = useState(idaInicial);
   const [soloIda, setSoloIda] = useState(modulo === 'vuelos' && parametros.has('ida') && !parametros.get('regreso'));
   const [regreso, setRegreso] = useState(parametros.get('regreso') ?? sumarDias(idaInicial, 5));
-  const [adultos, setAdultos] = useState(parametros.get('adultos') ?? '2');
+  const [adultos, setAdultos] = useState(/^[1-9]$/.test(parametros.get('adultos') ?? '') ? parametros.get('adultos')! : '2');
   const [moneda, setMoneda] = useState<Moneda>((MONEDAS as readonly string[]).includes(parametros.get('moneda') ?? '') ? (parametros.get('moneda') as Moneda) : 'COP');
-  const [errores, setErrores] = useState<Errores>({});
+  // Un enlace compartido puede traer una búsqueda que ya no vale (una fecha pasada): se explica.
+  const [errores, setErrores] = useState<Errores>(() => {
+    if (!idaPedida || !parametros.get('destino')) return {};
+    const v = validarConsulta(modulo, parametros, hoy);
+    return v.ok ? {} : v.errores;
+  });
+  const enfocarError = useRef(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  // Tras un envío inválido el foco va al primer campo con error, cuando ya está marcado.
+  useEffect(() => {
+    if (!enfocarError.current) return;
+    enfocarError.current = false;
+    formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errores]);
   const t = TEXTOS[modulo];
   const usaOrigen = modulo !== 'hoteles';
 
@@ -58,16 +74,16 @@ export function FormularioBusqueda({ modulo, parametros, alBuscar, ocupado = fal
     };
     const v = validarConsulta(modulo, entrada, hoy);
     if (!v.ok) {
+      enfocarError.current = true;
       setErrores(v.errores);
-      const primero = document.querySelector<HTMLElement>(`#${CSS.escape(id)} [aria-invalid="true"]`);
-      primero?.focus();
       return;
     }
     setErrores({});
     const p = consultaAParametros(v.consulta);
     if (destino?.lugar && destino.lugar !== v.consulta.lugar) p.set('lugar', destino.lugar);
     const presupuesto = parametros.get('presupuesto');
-    if (presupuesto) p.set('presupuesto', presupuesto);
+    // El presupuesto está en la moneda anterior: si cambia la moneda, deja de tener sentido.
+    if (presupuesto && moneda === (parametros.get('moneda') ?? 'COP')) p.set('presupuesto', presupuesto);
     alBuscar(p);
   }
 
@@ -80,7 +96,7 @@ export function FormularioBusqueda({ modulo, parametros, alBuscar, ocupado = fal
   const idErr = (campo: string) => `${id}-${campo}-error`;
 
   return (
-    <form id={id} className="formulario panel" onSubmit={enviar} noValidate aria-label={t.boton}>
+    <form id={id} ref={formulario} className="formulario panel" onSubmit={enviar} noValidate aria-label={t.boton}>
       {usaOrigen ? (
         <CampoLugar etiqueta="Desde" nombre="origen" valor={origen} alCambiar={setOrigen} error={errorDe('origen')} marcador="Ciudad o aeropuerto" clase="campo campo--ancho" />
       ) : null}
@@ -112,7 +128,7 @@ export function FormularioBusqueda({ modulo, parametros, alBuscar, ocupado = fal
           value={ida}
           onChange={(e) => {
             setIda(e.target.value);
-            if (e.target.value && regreso <= e.target.value) setRegreso(sumarDias(e.target.value, modulo === 'vuelos' ? 5 : 3));
+            if (parsearISO(e.target.value) && regreso <= e.target.value) setRegreso(sumarDias(e.target.value, modulo === 'vuelos' ? 5 : 3));
           }}
           aria-invalid={errorDe('ida') ? true : undefined}
           aria-describedby={errorDe('ida') ? idErr('ida') : undefined}

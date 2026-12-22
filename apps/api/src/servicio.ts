@@ -140,15 +140,18 @@ function motoresHoteles(env: Entorno): Set<string> {
   return new Set((env.SERPAPI_MOTORES_HOTELES ?? 'google_hotels,airbnb').split(',').map((m) => m.trim()).filter(Boolean));
 }
 
-async function gruposHoteles(c: Consulta, ctx: Contexto): Promise<Parcial> {
+async function gruposHoteles(pedida: Consulta, ctx: Contexto): Promise<Parcial> {
+  // Un paquete trae origen, pero el hotel no depende de él: sin quitarlo, la firma de cada enlace
+  // no coincidiría con la búsqueda de hotel que abre /api/hoteles/ir (ni con la caché compartida).
+  const c: Consulta = { ...pedida, modulo: 'hoteles', origen: '' };
   const motores = motoresHoteles(ctx.env);
-  const clave = claveConsulta({ ...c, modulo: 'hoteles', origen: '' });
+  const clave = claveConsulta(c);
   const llamar = clienteSerp(ctx);
   const omitir = new Set<string>([...(motores.has('booking') ? ['booking'] : []), ...(motores.has('airbnb') ? ['airbnb'] : [])]);
   /** Firma de cada par hotel + agencia, para que /api/hoteles/ir no acepte tokens inventados. */
   const firmasIr = new Map<string, string>();
   const enlaceIr = (token: string, fuente: string): string => {
-    const p = consultaAParametros({ ...c, modulo: 'hoteles' });
+    const p = consultaAParametros(c);
     p.set('token', token);
     p.set('fuente', fuente);
     p.set('lugar', c.lugar);

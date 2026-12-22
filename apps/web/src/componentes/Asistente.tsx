@@ -53,20 +53,21 @@ export function Asistente() {
   function buscar(destinoElegido?: string) {
     if (!intencion) return;
     const hoy = hoyISO();
-    const origen = intencion.origen ?? origenManual?.iata ?? 'BOG';
+    const origen = intencion.origen ?? origenManual?.iata;
     const destino = destinoElegido ?? intencion.destino ?? destinoManual?.iata;
-    if (!destino) return;
+    if (!destino || (intencion.modulo !== 'hoteles' && !origen)) return;
     const ida = intencion.ida ?? sumarDias(hoy, 21);
     const noches = intencion.noches ?? (intencion.modulo === 'vuelos' ? 0 : 5);
     const regreso = intencion.regreso ?? (noches > 0 ? sumarDias(ida, noches) : '');
     const p = new URLSearchParams({ destino, ida, adultos: String(intencion.adultos), moneda: intencion.presupuesto?.moneda ?? 'COP' });
-    if (intencion.modulo !== 'hoteles') p.set('origen', origen);
+    if (intencion.modulo !== 'hoteles' && origen) p.set('origen', origen);
     if (regreso) p.set('regreso', regreso);
     if (intencion.presupuesto) p.set('presupuesto', String(intencion.presupuesto.valor));
     p.set('asistente', '1');
     navegar(`/${intencion.modulo}?${p}`);
   }
 
+  const faltaOrigen = intencion && intencion.modulo !== 'hoteles' && !intencion.origen && !origenManual;
   const faltaDestino = intencion && !intencion.destino && !destinoManual;
 
   return (
@@ -164,7 +165,7 @@ export function Asistente() {
               <CampoLugar etiqueta="¿A dónde quieres ir?" nombre="destino-asistente" valor={destinoManual} alCambiar={setDestinoManual} marcador="Ciudad o aeropuerto" />
             ) : null}
             <div className="fila" style={{ marginTop: 12 }}>
-              <button type="button" className="boton" onClick={() => buscar()} disabled={Boolean(faltaDestino)}>
+              <button type="button" className="boton" onClick={() => buscar()} disabled={Boolean(faltaDestino || faltaOrigen)}>
                 Comparar precios
               </button>
               {intencion.sugeridos.some((s) => s !== intencion.destino) ? (

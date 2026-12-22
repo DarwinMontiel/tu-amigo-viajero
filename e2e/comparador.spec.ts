@@ -239,3 +239,32 @@ test.describe('Navegación y contacto', () => {
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(inicial);
   });
 });
+
+test.describe('Enlaces y formularios con datos inválidos', () => {
+  test('una dirección con la fecha rota abre el formulario en vez de fallar', async ({ page }) => {
+    for (const ruta of ['/vuelos?ida=abc', '/hoteles?ida=2026-99-99&destino=CTG', '/paquetes?ida=&adultos=xx']) {
+      await page.goto(ruta);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Compara');
+    }
+  });
+
+  test('un enlace con fecha pasada explica por qué no hay resultados', async ({ page }) => {
+    await page.goto('/vuelos?origen=BOG&destino=CTG&ida=2020-01-10&regreso=2020-01-15&adultos=1&moneda=COP');
+    await expect(page.getByText('La fecha no puede estar en el pasado.')).toBeVisible();
+  });
+
+  test('al enviar con errores el foco va al primer campo que hay que corregir', async ({ page }) => {
+    await page.goto('/vuelos');
+    await page.getByRole('button', { name: 'Comparar vuelos' }).click();
+    await expect(page.getByRole('combobox', { name: 'Hacia' })).toBeFocused();
+  });
+
+  test('cambiar de moneda descarta el presupuesto que estaba en la otra', async ({ page }) => {
+    await page.goto(`/vuelos?${BUSQUEDA}&presupuesto=3000000`);
+    await expect(page.locator('.oferta').first()).toBeVisible();
+    await page.getByLabel('Moneda').selectOption('USD');
+    await page.getByRole('button', { name: 'Comparar vuelos' }).click();
+    await expect(page).toHaveURL(/moneda=USD/);
+    expect(page.url()).not.toContain('presupuesto');
+  });
+});
